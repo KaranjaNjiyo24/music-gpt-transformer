@@ -32,14 +32,32 @@ from ..model.gpt import build_model_from_config, load_config
 
 
 def build_prompt_ids(tokenizer, artist=None, title=None):
+    """Build the forced prefix handed to the model before it starts sampling.
+
+    Fields are seeded in order -- SONG_START, then ARTIST, then TITLE, then
+    LYRICS_START -- and the *first* field you leave blank ends the forced
+    prefix right there. Whatever comes after that point (including the rest
+    of that same field) is left entirely to the model: leave out --artist
+    and it writes its own artist name (and its own closing ARTIST_END,
+    title, etc.) exactly as it learned to from every training example.
+    Providing --title without --artist isn't supported for exactly this
+    reason: the artist field is left blank *first*, so it's already handed
+    control to the model before a forced title would ever come into play.
+    """
     tag_to_placeholder = tokenizer.tag_to_placeholder
     prompt = tag_to_placeholder["SONG_START"] + tag_to_placeholder["ARTIST_START"]
-    if artist:
-        prompt += tokenizer.sanitize_user_text(artist)
-    prompt += tag_to_placeholder["ARTIST_END"] + tag_to_placeholder["TITLE_START"]
-    if title:
-        prompt += tokenizer.sanitize_user_text(title)
-    prompt += tag_to_placeholder["TITLE_END"] + tag_to_placeholder["LYRICS_START"]
+    if not artist:
+        return tokenizer.encode(prompt)
+
+    prompt += (
+        tokenizer.sanitize_user_text(artist)
+        + tag_to_placeholder["ARTIST_END"]
+        + tag_to_placeholder["TITLE_START"]
+    )
+    if not title:
+        return tokenizer.encode(prompt)
+
+    prompt += tokenizer.sanitize_user_text(title) + tag_to_placeholder["TITLE_END"] + tag_to_placeholder["LYRICS_START"]
     return tokenizer.encode(prompt)
 
 

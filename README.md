@@ -1,117 +1,202 @@
-# country-lyrics-gpt
+# Music-GPT-Transformer 🎸
 
-A small, from-scratch, character-level GPT (causal self-attention, cosine LR
-schedule with warmup, KV-free autoregressive decoding) for generating
-country-song lyrics -- refactored out of an exploratory Colab notebook into a
-proper package + CLI.
+## Introduction
 
-It is **dataset-agnostic by construction**: `gptlib/model/` only ever sees
-tensors of token ids. `gptlib/data/` is what knows about song structure
-(`[Verse]`, `[Chorus]`, ...) and document boundaries. That split is what lets
-the exact same CLI train on a country-lyrics corpus *or* on a plain corpus
-like `tinyshakespeare.txt` (see `--mode plain` below).
+This is my Build Fellowship capstone project - and yes, it is also 100%
+a passion project, because I am an unapologetic, three-chords-and-the-truth,
+*avid* country music fan. Woohoo! 🤠
 
-## Why this repo is organized this way
+Somewhere between "Coward of the County" and the fourth time I explained to
+a non-country-fan why "The Gambler" is actually a life philosophy, I decided
+the only reasonable next step was to train a language model to write country
+songs from scratch. So: this repo builds a small GPT-style transformer,
+character by character, and teaches it verses, choruses, bridges, and the
+general emotional physics of a country song, in tribute to the King of
+Gamblers himself, Kenny Rogers.
+
+It also happens to be a genuinely complete, tested, from-scratch transformer
+implementation (causal self-attention, cosine LR schedule with warmup,
+overfitting-guarded training, the works) — the sass is a bonus feature, not
+a substitute for the engineering. Both things are true at once, much like
+"you gotta know when to hold 'em."
+
+The rest of this README is the practical part: how the pieces fit together,
+and - the part you're here for — how to actually load the trained model and
+make it write you a song.
+
+---
+
+## How the repo is organized
 
 | Concern | Where it lives | Why |
 |---|---|---|
 | Tag normalization, song-boundary wrapping, placeholder substitution | `gptlib/data/preprocess.py` | Keeps the "what is a `[Verse 2: Dolly Parton]` really?" mess out of everything downstream |
-| Special-token bookkeeping | `gptlib/data/tokenizer.py` | One place that knows which ids are reserved, so training/generation can reason about them explicitly instead of re-deriving a Unicode range in three different modules |
+| Special-token bookkeeping | `gptlib/data/tokenizer.py` | One place that knows which ids are reserved, so training/generation reason about them explicitly |
 | Model | `gptlib/model/` | Zero knowledge of lyrics, artists, or tags -- just tensors and a `vocab_size` |
 | Training + overfitting guard | `gptlib/training/train.py` | EMA-smoothed validation loss, patience-based early stopping, best-checkpoint selection |
 | Evaluation | `gptlib/evaluation/evaluate.py` | Loss/perplexity vs. a bigram baseline, plus an automated song-grammar validator |
-| Generation | `gptlib/evaluation/generate.py` | Sampling + the clean/tagged/raw output modes (see below) |
-| CLI | `gptlib/cli/` | Thin argparse wrappers around the above; `gpt.py` at the repo root is the one-line entrypoint |
+| Generation | `gptlib/evaluation/generate.py` | Sampling + the clean/tagged/raw output modes |
+| CLI | `gptlib/cli/` | Thin argparse wrappers; `gpt.py` at the repo root is the one-line entrypoint |
 
-## Special tokens: how this repo keeps them from leaking into the output
+Full training instructions (Colab Pro, GPU, the whole pipeline from raw
+corpus to checkpoint) are in **[docs/COLAB_WORKFLOW.md](docs/COLAB_WORKFLOW.md)**.
+Everything below assumes you already have (or are about to download) a
+**trained checkpoint**, and just want to generate songs with it.
 
-The placeholder scheme (`SONG_START`, `ARTIST_START`/`END`, `VERSE`,
-`CHORUS`, ...) is what lets the model learn song structure -- every training
-example contains them, so the model is *supposed* to reproduce them
-internally. What it shouldn't do is hand them back to someone who just asked
-for a song. Three concrete mechanisms enforce that boundary:
+---
 
-1. **`CharTokenizer.check_special_token_frequencies`** (run automatically by
-   `gpt.py tokenize`) warns if any reserved tag is rare or absent in the
-   training data -- an under-trained special-token embedding is the most
-   common root cause of a model emitting one in an implausible spot.
-2. **`GPTLanguageModel.generate(..., suppress_ids=..., stop_id=...)`** can
-   mask specific token ids out of every sampling step (the CLI does this for
-   the UNK token by default) and/or stop generation the instant a given id
-   (e.g. `SONG_END`) is produced, via `--allow-unk` / `--stop-at-song-end`.
-3. **Output modes** on `gpt.py generate --output-mode {clean,tagged,raw}`:
-   - `clean` (**default**) -- plain lyric sheet, every reserved token
-     stripped, artist/title parsed out into a header.
-   - `tagged` -- keeps structure but renders it as readable
-     `<VERSE>`/`<CHORUS>` markers, for inspecting song structure.
-   - `raw` -- literal placeholder characters, for debugging the
-     tokenizer/model directly.
+## Getting the trained model
 
-## Quickstart (verify the pipeline works, ~1-2 minutes on CPU)
+The trained checkpoint is downloadable here:
+
+> **[trained-model-bundle.zip → Google Drive link](https://drive.google.com/drive/folders/1k3EdRWGR_odl1sZTEoJhBRB5fOI9Qe5x?usp=drive_link)**
+
+A "model" here is actually **four files**, since the checkpoint alone
+doesn't know how to turn text into numbers or back:
+
+| File | What it is |
+|---|---|
+| `checkpoints/gpt_checkpoint_best.pt` | The trained weights |
+| `checkpoints/gpt_config.json` | The architecture those weights assume (layers, heads, etc.) |
+| `data/vocab.json` | The character vocabulary the weights were trained on |
+| `data/placeholder_tag_map.json` | The reserved-tag lookup (`SONG_START`, `VERSE`, ...) |
+
+Download and unzip the bundle from the repo root, so the four files land
+back in their matching `checkpoints/` and `data/` folders:
 
 ```bash
-pip install -r requirements.txt
-
-./gpt.py preprocess --input data/sample_corpus.txt --diagnose
-./gpt.py tokenize --min-char-freq 1
-./gpt.py baseline --max-steps 100 --batch-size 8 --context-size 32 --report 50
-./gpt.py train --config configs/quickstart_config.json
-./gpt.py evaluate --structure-tokens 300
-./gpt.py generate --artist "Sample Artist One" --max-tokens 200
+pip install gdown
+gdown "https://drive.google.com/drive/folders/1k3EdRWGR_odl1sZTEoJhBRB5fOI9Qe5x?usp=drive_link" -O trained-model-bundle.zip
+unzip trained-model-bundle.zip -d .
 ```
 
-`data/sample_corpus.txt` is a handful of short, invented (non-copyrighted)
-sample lyrics, included only so the whole pipeline can be exercised without
-a real corpus. Its outputs will be gibberish -- that's expected from ~5KB of
-text and a few hundred training steps. This is a "does the plumbing work"
-check, not a demo of quality.
+---
 
-## Reproducing the full model (real corpus, Colab Pro GPU)
+## Generating a song
 
-See **[docs/COLAB_WORKFLOW.md](docs/COLAB_WORKFLOW.md)** for the full,
-step-by-step guide: pushing this repo to GitHub, cloning it into Colab,
-mounting your corpus from Drive, and running the full training/fine-tuning
-pipeline with `configs/default_config.json`.
+The quickest path is the CLI:
 
-**Your lyrics corpus is not included in this repo and should not be
-committed to a public one** -- lyrics are copyrighted. `data/` only ships
-the tiny synthetic sample above; supply your own compiled corpus as
-`--input` to `preprocess`.
-
-## CLI reference
-
-Every subcommand accepts `--config path/to/config.json` to set defaults from
-a file (explicit CLI flags still win), plus `--data-dir` (default `data/`)
-and `--checkpoints-dir` (default `checkpoints/`). Run `./gpt.py <command>
---help` for the full flag list.
-
-```
-./gpt.py preprocess --input RAW.txt [--mode lyrics|plain] [--diagnose]
-./gpt.py tokenize [--min-char-freq N]
-./gpt.py baseline [--max-steps N] [--batch-size N] [--context-size N]
-./gpt.py train [--config configs/default_config.json] [--patience N] [--min-delta F] ...
-./gpt.py evaluate [--checkpoint best|latest|FILE.pt] [--plot-out loss.png]
-./gpt.py generate [--artist NAME] [--title NAME] [--output-mode clean|tagged|raw]
-./gpt.py finetune --artist "Exact Artist Name" [--steps N]
+```bash
+./gpt.py generate --artist "Kenny Rogers" --temperature 0.8 --max-tokens 500
 ```
 
-## Overfitting: how `train` decides what "best" means
+Or, the same thing as plain Python (handy in a notebook, or if you want to
+do something with the output besides print it):
 
-Validation loss from a single evaluation batch is noisy, so `train` doesn't
+```python
+import torch
+from gptlib.data.tokenizer import CharTokenizer
+from gptlib.evaluation.generate import generate_song, load_model_and_tokenizer
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+tokenizer = CharTokenizer.load(
+    "data/vocab.json", tag_map_path="data/placeholder_tag_map.json"
+)
+model, ckpt = load_model_and_tokenizer(
+    "checkpoints/gpt_checkpoint_best.pt", "checkpoints/gpt_config.json", tokenizer, device
+)
+
+song = generate_song(
+    model, tokenizer, device,
+    artist="Kenny Rogers",
+    title=None,
+    max_new_tokens=500,
+    temperature=0.8,
+    top_k=40,
+    seed=42,
+    output_mode="clean",
+)
+print(song)
+```
+
+`output_mode="clean"` (the default) means you get back a plain lyric sheet
+— artist, title, then lyrics — with none of the reserved training tokens
+(`SONG_START`, `VERSE`, etc.) visible. Use `output_mode="tagged"` if you
+want to see the song's structure instead (more on that below).
+
+### What happens when you leave the artist out
+
+Drop `artist` entirely (or pass `artist=None` / omit `--artist` on the CLI)
+and the model doesn't just leave the field blank — **it writes its own
+artist name**, then its own title, then the lyrics, exactly the way it
+learned to from every training example. You're handing it a blank page
+instead of a fill-in-the-blank.
+
+```python
+song = generate_song(
+    model, tokenizer, device,
+    artist=None,     
+    title=None,
+    max_new_tokens=500,
+    temperature=0.8,
+    top_k=40,
+    seed=42,
+    output_mode="clean",
+)
+print(song)
+```
+
+Here's real output from `--output-mode tagged` on this repo's tiny
+quickstart demo model (a couple hundred training steps on a handful of toy
+songs, so treat the *words* as gibberish — what matters is the mechanism):
+
+```
+<SONG_START><ARTIST_START>Na Onid
+<ARTIST_START>LeSlw bT<ARTIST_END><TITLE_START><LYRICS_START>R,ry uwmcy...
+```
+
+See it? `<ARTIST_START>` is followed by the model's own invented text
+(`Na Onid`) before it decides to close the field with `<ARTIST_END>` on its
+own — nobody told it what to write there. A model trained on the real,
+full-size corpus does this the same way, just with actual words instead of
+noise.
+
+One ordering quirk worth knowing: fields are seeded **in order** — artist,
+then title. The *first* one you leave out hands control to the model for
+everything after it, including any later field. So `--title "The Gambler"`
+with no `--artist` won't force the title either — the artist field was
+already left open, so the model's writing everything from there on,
+title included. If you want a specific title, give it a specific artist too.
+
+### What `temperature` and `max_tokens` actually do
+
+**`temperature`** controls how much of a risk-taker the model is at each
+character:
+
+- **Low** (`~0.4`–`0.6`): plays it safe. Sticks close to the most likely
+  next character every time, which means more repetition and more
+  grammatical, "sounds like the training data" text — but also more boring,
+  and more likely to loop.
+- **Medium** (`~0.7`–`0.9`, the sweet spot for lyrics): a reasonable mix of
+  coherent and interesting. This is the default (`0.8`) for a reason.
+- **High** (`~1.0`+): a bigger risk-taker. More creative and surprising word
+  choices, but also more likely to wander into nonsense the higher you go.
+
+**`max_tokens`** (`max_new_tokens` in the Python API) is simply *how many
+characters to generate* after the prompt — i.e., how long the output is.
+Since this is a character-level model, ~500 tokens is roughly a verse and a
+chorus's worth of text, not 500 words. If you'd rather stop exactly when
+the model signals the song is actually finished (instead of cutting off
+mid-line at your token limit), add `--stop-at-song-end` on the CLI or
+`stop_id=tokenizer.song_end_id` in Python.
+
+---
+
+## Overfitting: how training decides what "best" means
+
+Validation loss from a single batch is noisy, so training doesn't
 checkpoint on the raw number:
 
-- Val loss is smoothed with an EMA (`--ema-beta`, default 0.9).
+- Val loss is smoothed with an EMA (`--ema-beta`, default `0.9`).
 - The "best" checkpoint is only overwritten when the smoothed value improves
-  by more than `--min-delta` (default 0.001) -- this prevents best-checkpoint
+  by more than `--min-delta` (default `0.001`) — prevents best-checkpoint
   churn on noise.
-- If smoothed val loss hasn't improved for `--patience` evaluations (default
-  8), training stops early even if `--max-steps` hasn't been reached.
-- Every evaluation also checks `val_loss / train_loss` against
-  `--overfit-ratio-warn` (default 1.15) and prints a warning if training and
-  validation loss have diverged -- the standard overfitting signature.
-- `--weight-decay` (default 0.1) and `--dropout` (default 0.2) are exposed
-  as first-class flags, since they're usually the first two knobs worth
-  turning if the warning above fires a lot.
+- If smoothed val loss hasn't improved for `--patience` evaluations
+  (default `8`), training stops early even if `--max-steps` hasn't been hit.
+- Every evaluation checks `val_loss / train_loss` against
+  `--overfit-ratio-warn` (default `1.15`) and warns if train and validation
+  loss have diverged — the classic overfitting signature.
 
 ## Running tests
 
@@ -120,38 +205,26 @@ pip install -r requirements.txt
 python -m pytest tests/ -v
 ```
 
-Tests cover: causal-mask correctness, tokenizer round-tripping and special
-token handling, tag-classification/preprocessing, dataset splitting/
-batching, and generation-time token suppression/early-stop behavior. None of
-them require a GPU or a real corpus.
 
 ## Repository layout
 
 ```
 gpt.py                        <- CLI entrypoint (executable)
-README.md
-requirements.txt / pyproject.toml
 configs/
   default_config.json         <- full-scale run (Colab Pro GPU)
   quickstart_config.json       <- tiny/fast, CPU sanity check
 gptlib/
-  common.py                   <- logging/device/seed helpers
-  data/
-    preprocess.py              <- Task 1: tag normalization, boundaries, placeholders
-    tokenizer.py                <- Task 2: char vocab + special-token registry
-    dataset.py                  <- boundary-aware split, batching
-  model/
-    attention.py, layers.py, gpt.py, baseline.py
-  training/
-    train.py                    <- training loop + overfitting guard
-    finetune.py                  <- artist-conditioned fine-tuning
-  evaluation/
-    evaluate.py                  <- loss/perplexity + structural grammar validator
-    generate.py                   <- sampling + clean/tagged/raw output
-  cli/                            <- argparse subcommands, one file each
+  data/        preprocess.py, tokenizer.py, dataset.py
+  model/       attention.py, layers.py, gpt.py, baseline.py
+  training/    train.py, finetune.py
+  evaluation/  evaluate.py, generate.py
+  cli/         one subcommand per file
 data/                              <- gitignored corpus/vocab/tensors (+ tiny sample_corpus.txt)
 checkpoints/                       <- gitignored model config/checkpoints/loss histories
 notebooks/country_lyrics_llm.ipynb <- original exploratory notebook, kept for provenance
 tests/
 docs/COLAB_WORKFLOW.md             <- git push -> Colab clone -> retrain, step by step
 ```
+
+*"You gotta know when to hold 'em" - and apparently, also when to stop
+early on validation loss.*

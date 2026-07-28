@@ -15,8 +15,13 @@ def add_arguments(parser):
     parser.add_argument("--checkpoint", default="best",
                          help="'best', 'latest', or a checkpoint filename, e.g. "
                               "gpt_finetuned_dolly_parton.pt (default: best)")
-    parser.add_argument("--artist", default=None, help="Seed the ARTIST field, e.g. 'Johnny Cash'")
-    parser.add_argument("--title", default=None, help="Seed the TITLE field")
+    parser.add_argument("--artist", default=None,
+                         help="Seed the ARTIST field, e.g. 'Kenny Rogers'. Omit it entirely "
+                              "to let the model invent its own artist (and everything after).")
+    parser.add_argument("--title", default=None,
+                         help="Seed the TITLE field. Only takes effect if --artist is also "
+                              "given -- otherwise the artist field is already unforced and "
+                              "hands control to the model before --title would apply.")
     parser.add_argument("--max-tokens", type=int, default=500)
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--top-k", type=int, default=40)
