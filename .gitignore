@@ -1,0 +1,28 @@
+# Corpora and derived artifacts -- can be large and/or copyrighted, never commit these
+data/*
+!data/.gitkeep
+!data/sample_corpus.txt
+
+checkpoints/*
+!checkpoints/.gitkeep
+
+*.pt
+*.pth
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+
+# Plots saved by `evaluate --plot-out`
+*.png
+!docs/**/*.png
