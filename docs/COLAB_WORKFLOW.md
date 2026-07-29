@@ -1,11 +1,9 @@
 # Colab workflow: push → clone → retrain
 
 This is the step-by-step path from "code on my machine" to "full model
-retrained on Colab Pro GPU compute." Why? Well, since It assumes:
+retrained on Colab Pro GPU compute." It guides through:
 
-- My country-lyrics corpus lives somewhere private (e.g. my very own Google
-  Drive) -- **not** in this repo, since lyrics are copyrighted and this repo
-  may be public.
+- My country-lyrics corpus textual from **[Kaggle link](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information)** lives somewhere a database () -- **not** in this repo, since lyrics are copyrighted and this repo is public.
 - You have (or are willing to start) a Colab Pro subscription, since the
   full-scale config (`configs/default_config.json`) is sized for a GPU run
   of at least a couple hours, not a CPU session.
@@ -163,7 +161,7 @@ Image(f"{CKPT_DIR}/loss_comparison.png")
 
 ---
 
-## 7. (Optional) Fine-tune on one artist
+## 7. Fine-tune on one artist - Cool to see performance
 
 ```python
 !python gpt.py finetune --artist "Dolly Parton" --steps 300 \
