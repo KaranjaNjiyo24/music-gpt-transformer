@@ -109,7 +109,7 @@ def load_model_and_tokenizer(checkpoint_path, gpt_config_path, tokenizer, device
             "since this model was trained?"
         )
     model = build_model_from_config(gpt_config, vocab_size, device)
-    ckpt = torch.load(checkpoint_path, map_location=device)
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=True)
     model.load_state_dict(ckpt["model_state_dict"])
     model.eval()
     return model, ckpt

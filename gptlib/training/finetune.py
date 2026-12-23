@@ -61,7 +61,7 @@ def finetune_on_artist(base_checkpoint_path, config: dict, vocab_size: int, devi
               "learning a generalizable style. Consider fewer steps / more dropout.")
 
     model = build_model_from_config(config, vocab_size, device)
-    ckpt = torch.load(base_checkpoint_path, map_location=device)
+    ckpt = torch.load(base_checkpoint_path, map_location=device, weights_only=True)
     model.load_state_dict(ckpt["model_state_dict"])
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=base_lr)

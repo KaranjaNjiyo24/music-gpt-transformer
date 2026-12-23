@@ -36,6 +36,7 @@ make it write you a song.
 | Training + overfitting guard | `gptlib/training/train.py` | EMA-smoothed validation loss, patience-based early stopping, best-checkpoint selection |
 | Evaluation | `gptlib/evaluation/evaluate.py` | Loss/perplexity vs. a bigram baseline, plus an automated song-grammar validator |
 | Generation | `gptlib/evaluation/generate.py` | Sampling + the clean/tagged/raw output modes |
+| Browser showcase | `web/`, `gptlib/web_export.py` | The trained model running client-side, with its internals visible |
 | CLI | `gptlib/cli/` | Thin argparse wrappers; `gpt.py` at the repo root is the one-line entrypoint |
 
 Full training instructions (Colab Pro, GPU, the whole pipeline from raw
@@ -49,7 +50,7 @@ Everything below assumes you already have (or are about to download) a
 
 The trained checkpoint is downloadable here:
 
-> **[trained-model-bundle.zip → Google Drive link](https://drive.google.com/drive/folders/1k3EdRWGR_odl1sZTEoJhBRB5fOI9Qe5x?usp=drive_link)**
+> **[Trained model files → Google Drive folder](https://drive.google.com/drive/folders/1k3EdRWGR_odl1sZTEoJhBRB5fOI9Qe5x?usp=drive_link)**
 
 A "model" here is actually **four files**, since the checkpoint alone
 doesn't know how to turn text into numbers or back:
@@ -61,14 +62,41 @@ doesn't know how to turn text into numbers or back:
 | `data/vocab.json` | The character vocabulary the weights were trained on |
 | `data/placeholder_tag_map.json` | The reserved-tag lookup (`SONG_START`, `VERSE`, ...) |
 
-Download and unzip the bundle from the repo root, so the four files land
-back in their matching `checkpoints/` and `data/` folders:
+The Drive folder holds these as loose files, with the weights named
+`gpt_music_model.pt`. From the repo root, download them and move each one to
+where the CLI looks for it:
 
 ```bash
 pip install gdown
-gdown "https://drive.google.com/drive/folders/1k3EdRWGR_odl1sZTEoJhBRB5fOI9Qe5x?usp=drive_link" -O trained-model-bundle.zip
-unzip trained-model-bundle.zip -d .
+gdown "https://drive.google.com/drive/folders/1k3EdRWGR_odl1sZTEoJhBRB5fOI9Qe5x?usp=drive_link" -O model-download
+mv model-download/gpt_music_model.pt checkpoints/gpt_checkpoint_best.pt
+mv model-download/gpt_config.json checkpoints/
+mv model-download/vocab.json model-download/placeholder_tag_map.json data/
 ```
+
+---
+
+## The interactive showcase
+
+```bash
+python gpt.py showcase --export
+```
+
+This converts the checkpoint for the browser and serves `web/` at
+http://localhost:8000. The page runs the real model client-side, with no
+Python behind it, and walks through:
+
+1. **Write a song** - generate live, then click any character to see its
+   attention (by block and head), the odds it was picked at, and the model's
+   best guess after each block.
+2. **Tokens** - edit raw lyrics and watch tag normalization and encoding.
+3. **Architecture** - the block diagram and where the 10.8M parameters sit.
+4. **Results** - loss against the bigram baseline, and how often sampled songs
+   are well-formed (`python scripts/structure_check.py` reproduces that count).
+
+`web/engine.js` is a second implementation of the model; `tests/test_web_export.py`
+holds it to the PyTorch one (that test needs Node). After `--export`, `web/` is a
+self-contained static site and can be hosted anywhere.
 
 ---
 

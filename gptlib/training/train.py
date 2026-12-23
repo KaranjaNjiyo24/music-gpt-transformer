@@ -67,7 +67,7 @@ def save_checkpoint(path, model, optimizer, step, best_val_loss, ema_val_loss, c
 
 
 def load_checkpoint(path, model, optimizer, device):
-    ckpt = torch.load(path, map_location=device)
+    ckpt = torch.load(path, map_location=device, weights_only=True)
     model.load_state_dict(ckpt["model_state_dict"])
     if optimizer is not None and "optimizer_state_dict" in ckpt:
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])

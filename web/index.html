@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Country lyrics transformer</title>
+<meta name="claude:search" content="Interactive showcase of a small character-level GPT trained from scratch on country songs. The real model runs in the browser: write a song, watch a vinyl record whose 36 grooves are its attention heads, and click any letter to see attention, odds and block-by-block guesses. Also covers tokens, architecture and results. Rose, indigo and vermilion record-sleeve look. An LLM visualizer or transformer explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Familjen+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--rose:light-dark(#f5b9c8,#1c2653);--on-rose:light-dark(#17204a,#f9d3dc);
+--bg:light-dark(#fff,#10162f);--ink:light-dark(#17204a,#f1eff7);--muted:light-dark(#575e82,#a7aecf);
+--line:light-dark(#d9dbe7,#323c69);--panel:light-dark(#f1f1f6,#1a2244);
+--accent:light-dark(#c9321a,#ff7357);--on-accent:light-dark(#fff,#10162f);
+--indigo:light-dark(#17204a,#273470);--raised:light-dark(#2b386e,#38478f);--bar:light-dark(#6e98ea,#7fa6f2);
+--vinyl:light-dark(#17204a,#080b1c);--groove:#f5b9c8;--sky:light-dark(#3e6fd0,#7fa6f2);
+--gut:max(20px,5vw,calc((100vw - 1296px)/2))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.48 "Familjen Grotesk","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+section,footer{padding:clamp(56px,6.7vw,96px) var(--gut)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(50px,min(7.2vw,13.5svh),104px);line-height:.92;letter-spacing:-.04em}
+h2{font-size:clamp(40px,4.2vw,60px);line-height:.96;letter-spacing:-.03em;text-wrap:balance}
+h3{font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-.01em}
+p{max-width:62ch;text-wrap:pretty}
+.label{font-size:16px;font-weight:600;line-height:1.3}
+.small{font-size:15px;font-weight:500;line-height:1.4}.muted{color:var(--muted)}
+.mono{font-family:"DM Mono",ui-monospace,monospace}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid var(--sky);outline-offset:3px;border-radius:4px}
+.btn{min-height:52px;padding:0 26px;border-radius:100px;border:2px solid currentColor;background:none;font-size:16px;font-weight:600;white-space:nowrap}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.field{display:block;border-bottom:2px solid}.field input{display:block;width:100%;min-height:44px;padding:0 0 6px;border:0;background:none;font-size:24px;font-weight:600;letter-spacing:-.01em;border-radius:0}
+.field input::placeholder{color:inherit;opacity:.8;font-weight:500}.field:focus-within{outline:3px solid var(--sky);outline-offset:6px;border-radius:2px}.field input:focus{outline:0}
+
+/* hero */
+#write{position:relative;overflow:hidden;background:var(--rose);color:var(--on-rose);min-height:clamp(660px,100svh,900px);padding-block:36px 24px;display:flex;flex-direction:column}
+nav{display:flex;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;position:relative;z-index:1}
+nav a{color:inherit;text-decoration:none;padding:4px 0}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+nav div{display:flex;gap:4px clamp(16px,2.2vw,32px);flex-wrap:wrap}
+.intro{width:min(640px,50%);display:grid;gap:clamp(18px,3.1svh,28px);padding-top:clamp(20px,min(7.5vw,9svh),104px);position:relative;z-index:1}
+.intro>p{max-width:29em}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:544px}
+.acts{display:flex;flex-wrap:wrap;gap:14px}
+.now{margin-top:auto;padding-top:28px;width:min(560px,44%);position:relative;z-index:1}
+#live{min-height:1.5em;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.disc{position:absolute;width:min(840px,58vw);aspect-ratio:1;left:max(53vw,calc(50vw + 44px));top:clamp(96px,9.5vw,136px)}
+.disc canvas{width:100%;height:100%;display:block}
+.disc div{position:absolute;inset:33.1%;border-radius:50%;color:var(--on-accent);display:grid;grid-template-rows:1fr 1fr;gap:44px;justify-items:center;text-align:center}
+.disc b{align-self:end;max-width:74%;padding-bottom:2px;font-size:clamp(13px,1.15vw,16px);font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.disc span{max-width:80%;font-size:clamp(13px,1.05vw,15px);font-weight:500;line-height:1.35}
+
+/* studio */
+#studio{display:grid;grid-template-columns:minmax(0,760fr) minmax(0,440fr);gap:clamp(40px,6.7vw,96px);align-items:start}
+.sheet{display:grid;gap:22px}
+.tools{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+#song{height:440px;overflow-y:auto;font-size:clamp(16px,1.46vw,21px);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;position:relative;border-block:2px solid var(--ink);padding:18px 4px}
+#song span{cursor:pointer}
+#song .t{display:inline-block;font:600 13px/1.5 "Familjen Grotesk",sans-serif;padding:0 8px;margin:0 3px;border-radius:10px;background:var(--panel);color:var(--muted)}
+#song.plain .t{display:none}#song .far{color:var(--muted)}#song .given{font-weight:500}
+#song .on{background:var(--ink)!important;color:var(--bg);border-radius:3px;box-shadow:0 0 0 2px var(--ink)}
+.why{display:grid;gap:16px}
+.odds{display:grid;gap:8px;min-height:152px;align-content:start}
+.odds div{display:grid;grid-template-columns:minmax(24px,auto) 1fr 44px;gap:14px;align-items:center}
+.odds i{display:block;height:20px;background:var(--panel)}.odds i::before{content:"";display:block;height:100%;width:max(2px,var(--w));background:var(--ink)}
+.odds .hit i::before{background:var(--accent)}
+.odds b{font-weight:400}.odds span{text-align:right;font-variant-numeric:tabular-nums}
+#steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,1.1vw,16px)}
+#steps div{background:var(--panel);border-radius:6px;text-align:center;padding:10px 2px;min-height:74px}
+#steps b{display:block;font:400 21px/1.5 "DM Mono",monospace}#steps .hit{background:var(--accent);color:var(--on-accent)}#steps .hit span{color:inherit}
+.heads{display:flex;gap:28px;align-items:center;padding-top:12px}
+#heads{display:grid;grid-template-columns:repeat(7,28px);flex:none}
+#heads button{width:28px;height:28px;padding:3px;border:0;background:none;font-size:14px;font-weight:600;color:var(--muted)}
+#heads .h::before{content:"";display:block;width:22px;height:22px;border-radius:50%;border:2px solid var(--accent)}
+#heads .h[aria-pressed=true]::before{background:var(--accent)}#heads button:hover{opacity:.7}
+.link{background:none;border:0;padding:8px 0;font-size:16px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+
+/* tokens */
+#tokens{background:var(--panel);display:grid;gap:36px}
+.head{display:grid;grid-template-columns:1fr 1fr;gap:24px clamp(32px,6.7vw,96px);align-items:end}
+textarea{display:block;width:100%;min-height:236px;padding:16px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-size:18px;line-height:1.6;resize:vertical}
+.strip{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;max-height:340px;overflow:auto}
+.strip span{background:var(--bg);border-radius:6px;padding:7px 9px;min-width:38px;text-align:center;font:500 18px/1.2 "DM Mono",monospace}
+.strip small{display:block;font:500 14px/1.4 "Familjen Grotesk",sans-serif;color:var(--muted)}
+.strip .t{background:var(--accent);color:var(--on-accent);font:600 16px/1.35 "Familjen Grotesk",sans-serif}.strip .t small{color:inherit}
+
+/* architecture */
+#architecture{background:var(--indigo);color:#fff;display:grid;gap:44px}
+.flow{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,6.6fr) minmax(0,1.05fr);gap:20px;align-items:center}
+.flow p{margin-top:8px}
+#blocks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+#blocks>div{background:var(--raised);border-radius:8px;padding:18px;display:grid;gap:14px}
+#blocks .six{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#blocks .six i{aspect-ratio:1;border-radius:50%;background:var(--groove)}
+#blocks .ff{height:30px;border-radius:4px;background:var(--bar)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px clamp(20px,4vw,64px)}
+.figs b,.big{display:block;font-size:clamp(40px,4.2vw,60px);line-height:1;letter-spacing:-.03em;margin-bottom:6px}
+
+/* results */
+#results{display:grid;gap:64px}
+.find{display:grid;grid-template-columns:minmax(0,500fr) minmax(0,724fr);gap:40px clamp(32px,5vw,72px);align-items:center}
+.find .big{font-size:clamp(76px,9.3vw,136px);line-height:.9;letter-spacing:-.05em;margin-bottom:18px;white-space:nowrap}
+.find p+p{margin-top:12px}
+.chart{position:relative}svg{display:block;width:100%;height:320px;overflow:visible}svg text{font:500 15px "Familjen Grotesk",sans-serif;fill:var(--muted)}svg .s{fill:var(--ink);font-weight:600}
+#tip{position:absolute;pointer-events:none;display:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:4px;white-space:nowrap}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(24px,3.3vw,48px)}
+.trio div{border-top:2px solid var(--ink);padding-top:18px;display:grid;gap:14px;align-content:start}
+.trio pre{margin:0;font:clamp(15px,1.4vw,20px)/1.65 "DM Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.half{display:grid;grid-template-columns:minmax(0,566fr) minmax(0,658fr);gap:32px clamp(32px,5vw,72px);align-items:center}.half p{margin-top:12px}
+.dots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:clamp(4px,.7vw,10px)}
+.dots i{aspect-ratio:1;border-radius:50%;background:var(--accent)}.dots .b{background:none;border:4px solid var(--accent)}.dots .c{background:none;border:4px solid var(--muted)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:16px}td,th{padding:4px 24px 4px 0;text-align:left;border-bottom:1px solid var(--line)}
+.limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(24px,3.3vw,48px)}.limits p{margin-top:8px}
+
+footer{background:var(--rose);color:var(--on-rose);display:grid;grid-template-columns:1fr auto;gap:36px 48px;align-items:center}
+footer h2{max-width:15em}footer code{font:500 15px "DM Mono",monospace;overflow-wrap:anywhere}
+
+/* sampling panel */
+dialog{border:0;padding:0;color:var(--ink);background:var(--bg);width:min(440px,100%);max-width:none;height:100dvh;max-height:none;margin:0 0 0 auto;overflow-y:auto}
+dialog::backdrop{background:#080b1cb3}
+dialog form{padding:32px;display:grid;gap:26px;min-height:100%;align-content:start}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.presets button{min-height:48px;border:2px solid var(--ink);background:none;border-radius:6px;font-size:16px;font-weight:600}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.range label{display:flex;justify-content:space-between}.range output{font-variant-numeric:tabular-nums}
+.range p{margin-top:2px}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--accent);display:block}
+.check{display:flex;gap:12px;align-items:center;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--accent);margin:0}
+.end{display:grid;gap:12px;margin-top:auto}
+
+@media(max-width:1020px){.flow{grid-template-columns:1fr 1fr}.flow>#blocks{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr))}
+#studio{gap:40px 32px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.heads{flex-wrap:wrap;gap:12px}}
+@media(max-width:760px){body{font-size:18px}
+#write{min-height:0;padding-block:20px 0}nav>a{flex:1 0 100%}nav div{justify-content:space-between;flex:1}
+.intro{width:100%;padding-top:34px;gap:22px}.pair{gap:20px}.field input{font-size:20px}.acts .btn{flex:1 1 auto}
+.now{width:100%;margin:0;padding-top:22px}
+.disc{order:1;position:relative;left:auto;top:auto;width:min(620px,158vw);margin:24px 0 min(-290px,-74vw) -12vw;flex:none}
+.disc b{font-size:15px}.disc span{font-size:14px}
+#studio,.head,.find,.half,.limits,.trio,footer{grid-template-columns:minmax(0,1fr)}
+#song{height:380px}.heads{flex-wrap:nowrap;gap:20px}
+#blocks{gap:10px!important}#blocks>div{padding:12px;gap:10px}#blocks .six{gap:6px}
+.figs{grid-template-columns:1fr 1fr}#results{gap:52px}.trio{gap:28px}
+dialog{width:100%;height:auto;max-height:92dvh;margin:auto 0 0;border-radius:16px 16px 0 0}dialog form{padding:24px 20px;gap:20px}
+footer .btn{width:100%}}
+@media(max-width:400px){.pair{grid-template-columns:1fr}.heads{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+
+<section id="write">
+<nav aria-label="Sections"><a class="label" href="#write">Country lyrics transformer</a><div class="label"><a href="#studio">Write</a><a href="#tokens">Tokens</a><a href="#architecture">Architecture</a><a href="#results">Results</a></div></nav>
+<form class="intro" id="form">
+<h1>It writes country songs, letter by letter.</h1>
+<p>A transformer built from scratch and trained on 23,823 songs. It runs in your browser and shows you what it pays attention to.</p>
+<div class="pair">
+<label class="field"><span class="small">Artist prompt</span><input id="artist" value="Kenny Rogers" maxlength="60" autocomplete="off" placeholder="Let it invent one"></label>
+<label class="field"><span class="small">Title</span><input id="title" maxlength="80" autocomplete="off" placeholder="Let it invent one"></label>
+</div>
+<div class="acts"><button class="btn go" id="new" disabled>Write a new song</button><button class="btn" id="open" type="button" aria-haspopup="dialog">Adjust sampling</button></div>
+</form>
+<div class="disc" aria-hidden="true"><canvas id="record"></canvas><div><b id="rec-title"></b><span id="rec-note"></span></div></div>
+<div class="now"><p id="live" class="mono" aria-hidden="true"></p><p class="small">Each groove is one of 36 attention heads. Brighter marks are the letters it is looking at right now, red the strongest.</p></div>
+</section>
+
+<section id="studio">
+<div class="sheet">
+<h2>Click a letter to hear its reasons</h2>
+<div class="tools"><p id="status" class="small muted" role="status">Loading the model…</p><button class="link" id="rerun" type="button" disabled>Rerun this seed</button></div>
+<div id="song" class="mono" tabindex="0" role="group" aria-label="Generated song. Left and right arrow keys move between letters."></div>
+<p class="small muted">Red shows what the model looked at before writing the selected letter. Grey text has already left its 256-letter memory.</p>
+</div>
+<aside class="why" aria-label="Inside the model">
+<h3 id="picked">Weighing up the next letter</h3>
+<div class="odds" id="odds"></div>
+<p class="label">Best guess after each block</p>
+<div id="steps"></div>
+<div class="heads"><div id="heads" role="group" aria-label="Attention heads"></div><div><p class="label" id="head-name">All 36 heads, averaged</p><p class="small muted">Rows are blocks, dots are heads. Pick a dot, or a row number.</p><button class="link" id="all" type="button">Show all</button></div></div>
+</aside>
+</section>
+
+<section id="tokens">
+<div class="head"><h2>It reads characters, never words</h2><p>Letters become numbers from a vocabulary of 140. The corpus spelled its section labels 2,412 ways, so each is reduced to one of 19 markers first. Edit the lyrics to try it.</p></div>
+<div class="head" style="align-items:start"><div><label class="label" for="raw" style="display:block;margin-bottom:10px">Raw lyrics</label>
+<textarea id="raw" class="mono" spellcheck="false">[Verse 2: Both Singers]
+Rain on the tin roof tonight
+[pre chorus]
+[x2]
+[Pedal Steel Solo]</textarea></div>
+<div><p class="label" id="count" style="margin-bottom:10px">Tokens</p><div class="strip" id="strip" tabindex="0" role="group" aria-label="Tokens and their ids"></div></div></div>
+</section>
+
+<section id="architecture">
+<div class="head"><h2>Six blocks, changing its mind</h2><p>These are the guesses for the letter selected above. Each block lets six heads look back, then a feed-forward layer digests what they found.</p></div>
+<div class="flow">
+<div><h3>Embed</h3><p class="small">Letter and position, 384 numbers</p></div>
+<div id="blocks"></div>
+<div><h3>Predict</h3><p class="small">140 scores, then one roll of the dice</p></div>
+</div>
+<div class="figs"><div><b>10.8M</b>parameters in total</div><div><b>7.1M</b>feed-forward: widen to 1,536, ReLU, narrow</div><div><b>3.5M</b>attention: six heads of 64 per block</div><div><b>0.2M</b>embeddings, norms and output</div></div>
+</section>
+
+<section id="results">
+<div class="find"><div><h2 class="big">12 to 2.6</h2><p>Plausible next letters, on songs it never trained on. The first number is a bigram model that sees one letter back. The second is this transformer, which sees up to 256.</p></div>
+<div><p class="label">Validation loss, lower is better</p><div class="chart"><svg id="chart" role="img" aria-label="Bigram validation loss falls from 5.51 to 2.50 over 5,000 steps. The transformer's best is 0.95."></svg><div id="tip" class="small"></div></div>
+<p class="small muted">The transformer is shown as a level because its step-by-step history is not part of the release. 0.952 is the best smoothed loss, saved at step 31,250.</p>
+<details class="small"><summary>Bigram numbers as a table</summary><table id="table"></table></details></div></div>
+<div class="trio"><div><h3>Before training</h3><pre>BJEZ`c#O##—HDw
+&amp;hfv
+ZUYTS!$wBK…[ d16}éZ</pre></div><div><h3>Bigram</h3><pre>Le yo g w
+Ite Jucrhengr ousorntht
+Jingoubulame</pre></div><div><h3>Transformer</h3><pre>Out of my mind
+When the wind was out
+And the beer was blowing low</pre></div></div>
+<div class="half"><div class="dots" id="dots" role="img" aria-label="64 songs: 45 complete with section markers, 14 complete without, 5 failed"></div><div><h3>59 of 64 songs came out complete</h3><p>45 had verse or chorus markers (solid). 14 had none, as some real songs do (red rings). 5 failed (grey rings): 4 ran past 2,000 characters and 1 ended inside its title.</p></div></div>
+<div class="limits"><div><h3>No plot</h3><p>It has spelling, line shape and song structure, but ideas drift from line to line.</p></div><div><h3>Short memory</h3><p>Past 256 letters it forgets, so an early chorus cannot come back later.</p></div><div><h3>Easily stuck</h3><p>At low temperature it falls into repeating one phrase.</p></div></div>
+</section>
+
+<footer><h2>An artist name is only a prompt. The words are the model’s own.</h2><button class="btn go" id="again" type="button" disabled>Write a new song</button>
+<p class="small">Run it yourself with <code>python gpt.py showcase --export</code>. This page is a second implementation of the model, tested against the PyTorch one, with weights rounded to 8 bits. When its 256-letter window fills it keeps the latest 128, where PyTorch slides along by one.</p></footer>
+
+<dialog id="panel" aria-labelledby="panel-title"><form method="dialog" id="sampling">
+<div class="top"><h3 id="panel-title">Adjust sampling</h3><button class="link" value="close">Close</button></div>
+<div class="presets" id="presets" role="group" aria-label="Presets"></div>
+<div class="range"><label class="label" for="temp">Temperature <output id="temp-o"></output></label><input id="temp" type="range" min="0.2" max="1.5" step="0.05" value="0.8"><p class="small muted">Low plays safe and repeats itself. High takes risks and misspells.</p></div>
+<div class="range"><label class="label" for="topk">Top-k <output id="topk-o"></output></label><input id="topk" type="range" min="1" max="140" value="40"><p class="small muted">How many of the likeliest letters it may choose from.</p></div>
+<div class="range"><label class="label" for="len">Length limit <output id="len-o"></output></label><input id="len" type="range" min="100" max="2000" step="100" value="600"><p class="small muted">It stops sooner if the model ends the song itself.</p></div>
+<label class="field"><span class="small">Seed: the same seed and settings repeat the same song</span><input id="seed" type="number" min="0" max="999999" value="42"></label>
+<label class="check label"><input id="marks" type="checkbox" checked>Show section markers in the lyrics</label>
+<div class="end"><button class="btn go" value="run" id="apply" disabled>Write with these settings</button></div>
+</form></dialog>
+
+<script type="module">
+import { Tokenizer } from "./engine.js";
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" });
+const pct = p => p >= .995 ? "100%" : p < .01 ? "<1%" : Math.round(p * 100) + "%";
+const num = n => n.toLocaleString("en-US");
+const FIELDS = ["artist", "title", "seed", "temp", "topk", "len", "raw"];
+
+/* ---- results ---- */
+for (let i = 0; i < 64; i++) $("dots").append(el("i", i < 45 ? "" : i < 59 ? "b" : "c"));
+const loss = [5.5096,5.0944,4.7141,4.3687,4.0627,3.7939,3.5605,3.3629,3.1966,3.0549,2.9374,2.8411,2.7629,2.6982,2.6470,2.6065,2.5717,2.5464,2.5264,2.5113,2.4957]
+  .map((y, i) => [Math.min(i * 250, 4999), y]);
+$("table").innerHTML = "<tr><th>Step</th><th>Validation loss</th></tr>" + loss.map(([x, y]) => `<tr><td>${num(x)}</td><td>${y.toFixed(3)}</td></tr>`).join("");
+let W = 0;
+const X = x => 30 + x / 5000 * (W - 38), Y = y => 278 - y / 6 * 264;
+function chart() {
+  W = $("chart").clientWidth;
+  $("chart").innerHTML = [0, 2, 4, 6].map(v => `<line x1="30" x2="${W - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 5}">${v}</text>`).join("") +
+    `<text x="30" y="306">Step 0</text><text x="${W - 8}" y="306" text-anchor="end">5,000</text>
+     <path d="M30 ${Y(.952)}H${W - 8}" stroke="var(--accent)" stroke-width="4"/>
+     <path d="M${loss.map(([x, y]) => X(x) + " " + Y(y)).join("L")}" fill="none" stroke="var(--sky)" stroke-width="3" stroke-linejoin="round"/>
+     <text class="s" x="${W - 8}" y="${Y(2.4957) - 12}" text-anchor="end">Bigram, 2.50</text>
+     <text class="s" x="${W - 8}" y="${Y(.952) - 10}" text-anchor="end">Transformer’s best, 0.95</text>
+     <circle id="dot" r="6" fill="var(--sky)" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>`;
+}
+const chartSize = new ResizeObserver(chart); chartSize.observe($("chart"));
+$("chart").onpointermove = e => {
+  const at = e.clientX - $("chart").getBoundingClientRect().left;
+  const [x, y] = loss[Math.max(0, Math.min(20, Math.round((at - 30) / (W - 38) * 20)))], tip = $("tip");
+  tip.textContent = `Step ${num(x)}: bigram ${y.toFixed(2)}`; tip.style.display = "block";
+  tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, X(x) - tip.offsetWidth / 2)) + "px"; tip.style.top = Y(y) - 48 + "px";
+  $("dot").setAttribute("cx", X(x)); $("dot").setAttribute("cy", Y(y)); $("dot").setAttribute("visibility", "visible");
+};
+$("chart").onpointerleave = () => { $("tip").style.display = "none"; $("dot").setAttribute("visibility", "hidden"); };
+
+/* ---- state ---- */
+let tok, meta, run = 0, ids = [], info = [], spans = [], heat = [], picked = -1, follow = true;
+let layer = -1, head = -1, given = 0, busy = false, queued = false, began = 0;
+const worker = new Worker("./worker.js", { type: "module" });
+const say = s => $("status").textContent = s;
+const fail = m => { say(`The model could not load (${m}). For a local copy, start it with: python gpt.py showcase --export`); $("live").textContent = "The model could not load."; };
+worker.onerror = e => fail(e.message || "worker blocked");
+const glyph = id => tok.tagOf(id)?.toLowerCase().replaceAll("_", " ") ?? ({ "\n": "¶", " ": "·" }[tok.chars[id]] ?? tok.chars[id]);
+const named = id => ({ "\n": "a new line", " ": "a space" }[tok.chars[id]] ?? `“${glyph(id)}”`);
+const writers = ["new", "again", "apply", "rerun"];
+
+/* ---- the record: 36 grooves, newest letter at nine o'clock ---- */
+const canvas = $("record"), pen = canvas.getContext("2d"), N = 96, turn = Math.PI / 180;
+function paint(name) { pen.canvas.style.color = `var(--${name})`; return getComputedStyle(pen.canvas).color; }
+function record() {
+  const size = canvas.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2), r = info[picked];
+  if (!size) return;
+  if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
+  pen.setTransform(size * dpr / 840, 0, 0, size * dpr / 840, 0, 0); pen.clearRect(0, 0, 840, 840);
+  const disc = (radius, color) => { pen.fillStyle = color; pen.beginPath(); pen.arc(420, 420, radius, 0, 7); pen.fill(); };
+  const groove = paint("groove"), accent = paint("accent"), radius = h => 172 + h * 6.4 + Math.floor(h / 6) * 4;
+  disc(420, paint("vinyl"));
+  pen.strokeStyle = groove; pen.lineWidth = 1; pen.globalAlpha = .2;
+  for (let h = 0; h < 36; h++) { pen.beginPath(); pen.arc(420, 420, radius(h), 0, 7); pen.stroke(); }
+  if (r) {
+    const marks = [0, 1, 2, 3, 4, 5].map(() => [new Path2D(), new Path2D()]), n = r.attention.length / 36;
+    for (let h = 0; h < 36; h++) {
+      const lit = (layer < 0 || Math.floor(h / 6) === layer) && (head < 0 || h % 6 === head) ? 0 : 1, R = radius(h);
+      const from = Math.max(0, n - N); let max = 1;
+      for (let j = from; j < n; j++) max = Math.max(max, r.attention[h * n + j]);
+      for (let j = from; j < n; j++) {
+        const level = Math.round(5 * Math.sqrt(r.attention[h * n + j] / max)); if (!level) continue;
+        const a = (180 - (n - 1 - j) * 3.6) * turn, path = marks[level][lit];
+        path.moveTo(420 + R * Math.cos(a - 1.5 * turn), 420 + R * Math.sin(a - 1.5 * turn)); path.arc(420, 420, R, a - 1.5 * turn, a + 1.5 * turn);
+      }
+    }
+    pen.lineWidth = 4.4;
+    [.25, .45, .7, 1, 1].forEach((alpha, i) => marks[i + 1].forEach((path, dim) => {
+      pen.strokeStyle = i === 4 ? accent : groove; pen.globalAlpha = dim ? alpha * .15 : alpha; pen.stroke(path);
+    }));
+  }
+  pen.globalAlpha = 1; disc(142, accent); disc(10, paint("rose"));
+}
+const recordSize = new ResizeObserver(record); recordSize.observe(canvas);
+const themeChange = new MutationObserver(record); themeChange.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", record);
+
+/* ---- writing ---- */
+worker.onmessage = ({ data: m }) => {
+  if (m.type === "error") return fail(m.message);
+  if (m.type === "progress") {
+    const s = `Loading the model: ${(m.got / 1e6).toFixed(1)} of ${(m.total / 1e6).toFixed(1)} MB`;
+    $("live").textContent = s; return say(s);
+  }
+  if (m.type === "ready") {
+    meta = m.meta; tok = new Tokenizer(meta);
+    writers.forEach(id => $(id).disabled = false); tokens(); return write();
+  }
+  if (m.run !== run) return;
+  if (m.type === "token") { push(m.token.id, m.token); schedule(); }
+  if (m.type === "done") {
+    const n = ids.length - given, ended = tok.tagOf(ids.at(-1)) === "SONG_END";
+    finish(`${num(n)} characters in ${((performance.now() - began) / 1000).toFixed(1)} seconds. ${ended ? "The model ended the song itself." : "Stopped at the length limit."}`);
+  }
+};
+function push(id, rec) {
+  const tag = tok.tagOf(id), s = el("span", tag ? "t" : rec ? "" : "given", tag ? glyph(id) : tok.chars[id]);
+  s.dataset.i = ids.length; ids.push(id); info.push(rec); spans.push(s);
+  const box = $("song"), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+  box.append(s);
+  if (follow) { picked = ids.length - 1; if (stick) box.scrollTop = box.scrollHeight; }
+}
+function setBusy(on) { busy = on; for (const id of ["new", "again"]) $(id).textContent = on ? "Stop writing" : "Write a new song"; }
+function finish(message) {
+  setBusy(false); say(message);
+  if (!follow) return;
+  // Settle on the closest call in the lyrics: the most telling letter to open on.
+  let best = -1, gap = 1;
+  for (let i = given; i < ids.length; i++) {
+    const r = info[i], d = r.top[0][1] - r.p;
+    if (i - r.start > 90 && r.top[0][0] !== r.id && /[a-z]/i.test(tok.chars[r.id]) && /[a-z]/i.test(tok.chars[r.top[0][0]]) && d < gap) { best = i; gap = d; }
+  }
+  if (best >= 0) select(best); else schedule();
+}
+function write(fresh) {
+  if (fresh) $("seed").value = Math.floor(Math.random() * 1e6);
+  ids = []; info = []; spans = []; heat = []; picked = -1; follow = true; $("song").replaceChildren();
+  const artist = $("artist").value.trim(), title = artist ? $("title").value.trim() : "", prompt = tok.prompt(artist, title);
+  prompt.forEach(id => push(id)); given = prompt.length; picked = -1; began = performance.now();
+  $("rec-title").textContent = ""; $("rec-note").textContent = `${title ? "Your title" : "Title by the model"}\nSeed ${+$("seed").value || 0}`; $("rec-note").style.whiteSpace = "pre-line";
+  setBusy(true); say("Writing…");
+  worker.postMessage({ type: "generate", run: ++run, prompt, options: {
+    temperature: +$("temp").value, topK: +$("topk").value, maxTokens: +$("len").value,
+    seed: +$("seed").value || 0, suppress: meta.unk_id, stop: tok.id("SONG_END") } });
+}
+function press() {
+  if (!tok) return;
+  if (busy) { run++; worker.postMessage({ type: "stop" }); return finish("Stopped."); }
+  write(true);
+}
+$("form").onsubmit = e => { e.preventDefault(); press(); };
+$("again").onclick = () => { const wasBusy = busy; press(); if (!wasBusy) $("write").scrollIntoView(); };
+$("rerun").onclick = () => write();
+$("marks").onchange = e => $("song").classList.toggle("plain", !e.target.checked);
+
+/* ---- inspecting ---- */
+function select(i) {
+  if (i < given || i >= ids.length) return;
+  follow = false; picked = i; schedule();
+  const box = $("song"), s = spans[i];
+  if (s.offsetTop < box.scrollTop || s.offsetTop > box.scrollTop + box.clientHeight - 60) box.scrollTop = s.offsetTop - box.clientHeight / 2;
+}
+$("song").onclick = e => { if (e.target.dataset.i) select(+e.target.dataset.i); };
+$("song").onkeydown = e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) { e.preventDefault(); select(Math.max(given, picked + d)); }
+};
+function schedule() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; inspect(); }); } }
+
+function story(r) {
+  const [top, p] = r.top[0];
+  if (top === r.id) return `It wrote ${named(r.id)}, its favorite at ${pct(p)}`;
+  return `It rolled ${named(r.id)} ${p - r.p < .1 ? `when ${named(top)} was just ahead` : `though ${named(top)} led at ${pct(p)}`}`;
+}
+function inspect() {
+  record();
+  const r = info[picked]; if (!r) return;
+  const text = ids.slice(0, picked + 1).map(id => tok.tagOf(id) ? "\n" : tok.chars[id]).join("");
+  $("live").textContent = busy ? text.slice(text.lastIndexOf("\n") + 1) || " " : ids.slice(given).filter(id => !tok.tagOf(id)).length ? "Finished. Read it below." : "";
+  const from = ids.indexOf(tok.id("TITLE_START")), to = ids.indexOf(tok.id("TITLE_END"));
+  $("rec-title").textContent = from < 0 ? "" : ids.slice(from + 1, to < 0 ? undefined : to).map(id => tok.tagOf(id) ? "" : tok.chars[id]).join("");
+  $("picked").textContent = story(r);
+  $("odds").replaceChildren(...r.top.filter(([, p]) => p > 0).slice(0, 4).map(([id, p]) => {
+    const row = el("div", id === r.id ? "hit" : ""), bar = el("i"); bar.style.setProperty("--w", p * 100 + "%");
+    row.append(el("b", tok.tagOf(id) ? "small" : "mono", glyph(id)), bar, el("span", "small", pct(p))); return row;
+  }));
+  const guess = id => tok.tagOf(id) ? "tag" : glyph(id);
+  $("steps").replaceChildren(...r.layers.map(([id, p]) => {
+    const d = el("div", id === r.id ? "hit" : ""); d.title = glyph(id); d.append(el("b", "", guess(id)), el("span", "small muted", pct(p))); return d;
+  }));
+  r.layers.forEach(([id], i) => $("guess-" + i).textContent = "guesses " + guess(id));
+  // Attention rows are blocks × heads × visible positions; anything not picked out is averaged.
+  const n = r.attention.length / 36, w = new Float32Array(n);
+  for (let h = 0; h < 36; h++) if ((layer < 0 || Math.floor(h / 6) === layer) && (head < 0 || h % 6 === head))
+    for (let j = 0; j < n; j++) w[j] += r.attention[h * n + j];
+  const max = Math.max(...w, 1);
+  spans.forEach((s, i) => {
+    const a = i >= r.start && i < r.start + n ? Math.sqrt(w[i - r.start] / max) : 0;
+    const shade = a > .15 ? Math.round(a * 60) : 0;   // capped at 60% so the lyrics keep 4.5:1 contrast
+    if (heat[i] !== shade) { heat[i] = shade; s.style.background = shade ? `color-mix(in srgb, var(--accent) ${shade}%, var(--bg))` : ""; }
+    s.classList.toggle("far", i < r.start); s.classList.toggle("on", i === picked);
+  });
+}
+function pick(l, h) {
+  layer = l; head = h;
+  for (const b of $("heads").children) b.ariaPressed = String((l < 0 || +b.dataset.l === l) && (h < 0 || b.dataset.h === undefined || +b.dataset.h === h));
+  $("head-name").textContent = l < 0 ? "All 36 heads, averaged" : h < 0 ? `Block ${l + 1}, six heads averaged` : `Block ${l + 1}, head ${h + 1}`;
+  schedule();
+}
+for (let l = 0; l < 6; l++) {
+  const row = el("button", "", l + 1); row.dataset.l = l; row.ariaLabel = `Block ${l + 1}, all heads`; row.onclick = () => pick(l, -1); $("heads").append(row);
+  for (let h = 0; h < 6; h++) { const b = el("button", "h"); b.dataset.l = l; b.dataset.h = h; b.ariaLabel = `Block ${l + 1}, head ${h + 1}`; b.onclick = () => pick(l, h); $("heads").append(b); }
+  const card = el("div"), six = el("div", "six"); six.append(...Array.from({ length: 6 }, () => el("i")));
+  const g = el("p", "label", "guesses"); g.id = "guess-" + l; card.append(el("p", "small", `Block ${l + 1}`), six, el("div", "ff"), g); $("blocks").append(card);
+}
+for (const b of $("heads").children) b.type = "button";
+$("all").onclick = () => pick(-1, -1); pick(-1, -1);
+
+/* ---- sampling panel ---- */
+const PRESETS = [["Careful", .5, 20], ["Balanced", .8, 40], ["Reckless", 1.2, 140]];
+$("presets").append(...PRESETS.map(([name, t, k]) => {
+  const b = el("button", "", name); b.type = "button"; b.onclick = () => { $("temp").value = t; $("topk").value = k; labels(); }; return b;
+}));
+function labels() {
+  $("temp-o").value = (+$("temp").value).toFixed(2); $("topk-o").value = $("topk").value; $("len-o").value = num(+$("len").value) + " letters";
+  [...$("presets").children].forEach((b, i) => b.ariaPressed = String(+$("temp").value === PRESETS[i][1] && +$("topk").value === PRESETS[i][2]));
+  $("title").disabled = !$("artist").value.trim();
+}
+$("open").onclick = () => $("panel").showModal();
+$("panel").onclick = e => { if (e.target === $("panel")) $("panel").close(); };
+$("sampling").onsubmit = e => { if (e.submitter?.value === "run" && tok) write(); };
+$("sampling").oninput = $("form").oninput = labels;
+
+/* ---- tokenizer ---- */
+function tokens() {
+  if (!tok) return;
+  const raw = $("raw").value, list = tok.encode(tok.preprocess(raw));
+  $("count").textContent = `${num(raw.length)} characters in, ${num(list.length)} tokens out`;
+  $("strip").replaceChildren(...list.map(id => { const s = el("span", tok.tagOf(id) ? "t" : "", id === tok.unk ? "?" : glyph(id)); s.append(el("small", "", id)); return s; }));
+}
+$("raw").oninput = tokens;
+
+const saved = window.claude?.hot?.data;   // fields survive a republish of the hosted copy
+if (saved) FIELDS.forEach(id => { if (saved[id] != null) $(id).value = saved[id]; });
+window.claude?.hot?.snapshot?.(() => Object.fromEntries(FIELDS.map(id => [id, $(id).value])));
+labels();
+</script>
+</body></html>

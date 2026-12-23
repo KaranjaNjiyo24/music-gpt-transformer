@@ -1,0 +1,883 @@
+{
+ "config": {
+  "n_embd": 384,
+  "n_head": 6,
+  "n_layer": 6,
+  "context_size": 256,
+  "vocab_size": 140
+ },
+ "parameters": 10846604,
+ "checkpoint": {
+  "step": 31250,
+  "best_val_loss": 0.9524000066901803
+ },
+ "characters": [
+  "\n",
+  " ",
+  "!",
+  "\"",
+  "#",
+  "$",
+  "&",
+  "'",
+  "(",
+  ")",
+  "*",
+  "+",
+  ",",
+  "-",
+  ".",
+  "/",
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  ":",
+  ";",
+  "=",
+  "?",
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "I",
+  "J",
+  "K",
+  "L",
+  "M",
+  "N",
+  "O",
+  "P",
+  "Q",
+  "R",
+  "S",
+  "T",
+  "U",
+  "V",
+  "W",
+  "X",
+  "Y",
+  "Z",
+  "[",
+  "]",
+  "_",
+  "`",
+  "a",
+  "b",
+  "c",
+  "d",
+  "e",
+  "f",
+  "g",
+  "h",
+  "i",
+  "j",
+  "k",
+  "l",
+  "m",
+  "n",
+  "o",
+  "p",
+  "q",
+  "r",
+  "s",
+  "t",
+  "u",
+  "v",
+  "w",
+  "x",
+  "y",
+  "z",
+  "{",
+  "}",
+  "\u0092",
+  "\u009d",
+  "\u00c2",
+  "\u00e0",
+  "\u00e2",
+  "\u00e9",
+  "\u00eb",
+  "\u00ed",
+  "\u00f1",
+  "\u00f3",
+  "\u0435",
+  "\u2005",
+  "\u2008",
+  "\u200a",
+  "\u200b",
+  "\u2013",
+  "\u2014",
+  "\u2018",
+  "\u2019",
+  "\u201a",
+  "\u201c",
+  "\u201d",
+  "\u2026",
+  "\u205f",
+  "\u20ac",
+  "\ue000",
+  "\ue001",
+  "\ue002",
+  "\ue003",
+  "\ue004",
+  "\ue005",
+  "\ue006",
+  "\ue007",
+  "\ue008",
+  "\ue009",
+  "\ue00a",
+  "\ue00b",
+  "\ue00c",
+  "\ue00d",
+  "\ue00e",
+  "\ue00f",
+  "\ue010",
+  "\ue011",
+  "\ue012",
+  "\ue013",
+  "\ue014",
+  "\ue015",
+  "\ue016",
+  "\ue017",
+  "\ue018",
+  "\ue019",
+  "\ufffd"
+ ],
+ "unk_id": 139,
+ "tags": {
+  "\ue000": "VERSE",
+  "\ue001": "CHORUS",
+  "\ue002": "PRECHORUS",
+  "\ue003": "POSTCHORUS",
+  "\ue004": "BRIDGE",
+  "\ue005": "HOOK",
+  "\ue006": "REFRAIN",
+  "\ue007": "INTRO",
+  "\ue008": "OUTRO",
+  "\ue009": "INTERLUDE",
+  "\ue00a": "INSTRUMENTAL",
+  "\ue00b": "SPOKEN",
+  "\ue00c": "BREAKDOWN",
+  "\ue00d": "CODA",
+  "\ue00e": "VOCALIZATION",
+  "\ue00f": "REPEAT",
+  "\ue010": "UNCERTAIN",
+  "\ue011": "NAMED_SPEAKER",
+  "\ue012": "OTHER",
+  "\ue013": "SONG_START",
+  "\ue014": "SONG_END",
+  "\ue015": "ARTIST_START",
+  "\ue016": "ARTIST_END",
+  "\ue017": "TITLE_START",
+  "\ue018": "TITLE_END",
+  "\ue019": "LYRICS_START"
+ },
+ "tag_rules": {
+  "bracket": "\\[([^\\[\\]\\n]{1,60})\\]",
+  "repeat": "^(x\\s?\\d+|\\d+\\s?x|repeat(\\s*x?\\s*\\d*)?)$",
+  "patterns": [
+   [
+    "PRECHORUS",
+    "pre[\\s\\-]*chorus"
+   ],
+   [
+    "POSTCHORUS",
+    "post[\\s\\-]*chorus"
+   ],
+   [
+    "CHORUS",
+    "chorus"
+   ],
+   [
+    "VERSE",
+    "verse"
+   ],
+   [
+    "BRIDGE",
+    "bridge"
+   ],
+   [
+    "HOOK",
+    "hook"
+   ],
+   [
+    "REFRAIN",
+    "refrain"
+   ],
+   [
+    "INTRO",
+    "intro"
+   ],
+   [
+    "OUTRO",
+    "outro"
+   ],
+   [
+    "INTERLUDE",
+    "interlude"
+   ],
+   [
+    "CODA",
+    "\\bcoda\\b|\\btag\\b"
+   ],
+   [
+    "VOCALIZATION",
+    "yodel|scat\\b|humming|ad[\\s\\-]?lib"
+   ],
+   [
+    "INSTRUMENTAL",
+    "instrumental|solo\\b|guitar|piano|harmonica|fiddle|banjo|whistling|steel|dobro|\\bstrings\\b|mandolin|handclap|\\bclaps?\\b|drum|organ"
+   ],
+   [
+    "SPOKEN",
+    "spoken|talking|monologue|dialogue"
+   ],
+   [
+    "BREAKDOWN",
+    "breakdown|\\bbreak\\b"
+   ]
+  ],
+  "uncertain": "^\\?+$|incomprehensible|inaudible|unintelligible",
+  "name_like": "^(?:[A-Z][a-zA-Z.'-]*)(?:\\s+[A-Z][a-zA-Z.'-]*){0,3}$"
+ },
+ "bytes": 11003536,
+ "tensors": {
+  "tok": {
+   "shape": [
+    140,
+    384
+   ],
+   "offset": 0,
+   "dtype": "int8"
+  },
+  "pos": {
+   "shape": [
+    256,
+    384
+   ],
+   "offset": 54320,
+   "dtype": "int8"
+  },
+  "0.q": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 153648,
+   "dtype": "int8"
+  },
+  "0.k": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 302640,
+   "dtype": "int8"
+  },
+  "0.v": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 451632,
+   "dtype": "int8"
+  },
+  "0.proj.w": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 600624,
+   "dtype": "int8"
+  },
+  "0.proj.b": {
+   "shape": [
+    384
+   ],
+   "offset": 749616,
+   "dtype": "float32"
+  },
+  "0.up.w": {
+   "shape": [
+    1536,
+    384
+   ],
+   "offset": 751152,
+   "dtype": "int8"
+  },
+  "0.up.b": {
+   "shape": [
+    1536
+   ],
+   "offset": 1347120,
+   "dtype": "float32"
+  },
+  "0.down.w": {
+   "shape": [
+    384,
+    1536
+   ],
+   "offset": 1353264,
+   "dtype": "int8"
+  },
+  "0.down.b": {
+   "shape": [
+    384
+   ],
+   "offset": 1944624,
+   "dtype": "float32"
+  },
+  "0.ln1.w": {
+   "shape": [
+    384
+   ],
+   "offset": 1946160,
+   "dtype": "float32"
+  },
+  "0.ln1.b": {
+   "shape": [
+    384
+   ],
+   "offset": 1947696,
+   "dtype": "float32"
+  },
+  "0.ln2.w": {
+   "shape": [
+    384
+   ],
+   "offset": 1949232,
+   "dtype": "float32"
+  },
+  "0.ln2.b": {
+   "shape": [
+    384
+   ],
+   "offset": 1950768,
+   "dtype": "float32"
+  },
+  "1.q": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 1952304,
+   "dtype": "int8"
+  },
+  "1.k": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 2101296,
+   "dtype": "int8"
+  },
+  "1.v": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 2250288,
+   "dtype": "int8"
+  },
+  "1.proj.w": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 2399280,
+   "dtype": "int8"
+  },
+  "1.proj.b": {
+   "shape": [
+    384
+   ],
+   "offset": 2548272,
+   "dtype": "float32"
+  },
+  "1.up.w": {
+   "shape": [
+    1536,
+    384
+   ],
+   "offset": 2549808,
+   "dtype": "int8"
+  },
+  "1.up.b": {
+   "shape": [
+    1536
+   ],
+   "offset": 3145776,
+   "dtype": "float32"
+  },
+  "1.down.w": {
+   "shape": [
+    384,
+    1536
+   ],
+   "offset": 3151920,
+   "dtype": "int8"
+  },
+  "1.down.b": {
+   "shape": [
+    384
+   ],
+   "offset": 3743280,
+   "dtype": "float32"
+  },
+  "1.ln1.w": {
+   "shape": [
+    384
+   ],
+   "offset": 3744816,
+   "dtype": "float32"
+  },
+  "1.ln1.b": {
+   "shape": [
+    384
+   ],
+   "offset": 3746352,
+   "dtype": "float32"
+  },
+  "1.ln2.w": {
+   "shape": [
+    384
+   ],
+   "offset": 3747888,
+   "dtype": "float32"
+  },
+  "1.ln2.b": {
+   "shape": [
+    384
+   ],
+   "offset": 3749424,
+   "dtype": "float32"
+  },
+  "2.q": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 3750960,
+   "dtype": "int8"
+  },
+  "2.k": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 3899952,
+   "dtype": "int8"
+  },
+  "2.v": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 4048944,
+   "dtype": "int8"
+  },
+  "2.proj.w": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 4197936,
+   "dtype": "int8"
+  },
+  "2.proj.b": {
+   "shape": [
+    384
+   ],
+   "offset": 4346928,
+   "dtype": "float32"
+  },
+  "2.up.w": {
+   "shape": [
+    1536,
+    384
+   ],
+   "offset": 4348464,
+   "dtype": "int8"
+  },
+  "2.up.b": {
+   "shape": [
+    1536
+   ],
+   "offset": 4944432,
+   "dtype": "float32"
+  },
+  "2.down.w": {
+   "shape": [
+    384,
+    1536
+   ],
+   "offset": 4950576,
+   "dtype": "int8"
+  },
+  "2.down.b": {
+   "shape": [
+    384
+   ],
+   "offset": 5541936,
+   "dtype": "float32"
+  },
+  "2.ln1.w": {
+   "shape": [
+    384
+   ],
+   "offset": 5543472,
+   "dtype": "float32"
+  },
+  "2.ln1.b": {
+   "shape": [
+    384
+   ],
+   "offset": 5545008,
+   "dtype": "float32"
+  },
+  "2.ln2.w": {
+   "shape": [
+    384
+   ],
+   "offset": 5546544,
+   "dtype": "float32"
+  },
+  "2.ln2.b": {
+   "shape": [
+    384
+   ],
+   "offset": 5548080,
+   "dtype": "float32"
+  },
+  "3.q": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 5549616,
+   "dtype": "int8"
+  },
+  "3.k": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 5698608,
+   "dtype": "int8"
+  },
+  "3.v": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 5847600,
+   "dtype": "int8"
+  },
+  "3.proj.w": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 5996592,
+   "dtype": "int8"
+  },
+  "3.proj.b": {
+   "shape": [
+    384
+   ],
+   "offset": 6145584,
+   "dtype": "float32"
+  },
+  "3.up.w": {
+   "shape": [
+    1536,
+    384
+   ],
+   "offset": 6147120,
+   "dtype": "int8"
+  },
+  "3.up.b": {
+   "shape": [
+    1536
+   ],
+   "offset": 6743088,
+   "dtype": "float32"
+  },
+  "3.down.w": {
+   "shape": [
+    384,
+    1536
+   ],
+   "offset": 6749232,
+   "dtype": "int8"
+  },
+  "3.down.b": {
+   "shape": [
+    384
+   ],
+   "offset": 7340592,
+   "dtype": "float32"
+  },
+  "3.ln1.w": {
+   "shape": [
+    384
+   ],
+   "offset": 7342128,
+   "dtype": "float32"
+  },
+  "3.ln1.b": {
+   "shape": [
+    384
+   ],
+   "offset": 7343664,
+   "dtype": "float32"
+  },
+  "3.ln2.w": {
+   "shape": [
+    384
+   ],
+   "offset": 7345200,
+   "dtype": "float32"
+  },
+  "3.ln2.b": {
+   "shape": [
+    384
+   ],
+   "offset": 7346736,
+   "dtype": "float32"
+  },
+  "4.q": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 7348272,
+   "dtype": "int8"
+  },
+  "4.k": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 7497264,
+   "dtype": "int8"
+  },
+  "4.v": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 7646256,
+   "dtype": "int8"
+  },
+  "4.proj.w": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 7795248,
+   "dtype": "int8"
+  },
+  "4.proj.b": {
+   "shape": [
+    384
+   ],
+   "offset": 7944240,
+   "dtype": "float32"
+  },
+  "4.up.w": {
+   "shape": [
+    1536,
+    384
+   ],
+   "offset": 7945776,
+   "dtype": "int8"
+  },
+  "4.up.b": {
+   "shape": [
+    1536
+   ],
+   "offset": 8541744,
+   "dtype": "float32"
+  },
+  "4.down.w": {
+   "shape": [
+    384,
+    1536
+   ],
+   "offset": 8547888,
+   "dtype": "int8"
+  },
+  "4.down.b": {
+   "shape": [
+    384
+   ],
+   "offset": 9139248,
+   "dtype": "float32"
+  },
+  "4.ln1.w": {
+   "shape": [
+    384
+   ],
+   "offset": 9140784,
+   "dtype": "float32"
+  },
+  "4.ln1.b": {
+   "shape": [
+    384
+   ],
+   "offset": 9142320,
+   "dtype": "float32"
+  },
+  "4.ln2.w": {
+   "shape": [
+    384
+   ],
+   "offset": 9143856,
+   "dtype": "float32"
+  },
+  "4.ln2.b": {
+   "shape": [
+    384
+   ],
+   "offset": 9145392,
+   "dtype": "float32"
+  },
+  "5.q": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 9146928,
+   "dtype": "int8"
+  },
+  "5.k": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 9295920,
+   "dtype": "int8"
+  },
+  "5.v": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 9444912,
+   "dtype": "int8"
+  },
+  "5.proj.w": {
+   "shape": [
+    384,
+    384
+   ],
+   "offset": 9593904,
+   "dtype": "int8"
+  },
+  "5.proj.b": {
+   "shape": [
+    384
+   ],
+   "offset": 9742896,
+   "dtype": "float32"
+  },
+  "5.up.w": {
+   "shape": [
+    1536,
+    384
+   ],
+   "offset": 9744432,
+   "dtype": "int8"
+  },
+  "5.up.b": {
+   "shape": [
+    1536
+   ],
+   "offset": 10340400,
+   "dtype": "float32"
+  },
+  "5.down.w": {
+   "shape": [
+    384,
+    1536
+   ],
+   "offset": 10346544,
+   "dtype": "int8"
+  },
+  "5.down.b": {
+   "shape": [
+    384
+   ],
+   "offset": 10937904,
+   "dtype": "float32"
+  },
+  "5.ln1.w": {
+   "shape": [
+    384
+   ],
+   "offset": 10939440,
+   "dtype": "float32"
+  },
+  "5.ln1.b": {
+   "shape": [
+    384
+   ],
+   "offset": 10940976,
+   "dtype": "float32"
+  },
+  "5.ln2.w": {
+   "shape": [
+    384
+   ],
+   "offset": 10942512,
+   "dtype": "float32"
+  },
+  "5.ln2.b": {
+   "shape": [
+    384
+   ],
+   "offset": 10944048,
+   "dtype": "float32"
+  },
+  "ln_f.w": {
+   "shape": [
+    384
+   ],
+   "offset": 10945584,
+   "dtype": "float32"
+  },
+  "ln_f.b": {
+   "shape": [
+    384
+   ],
+   "offset": 10947120,
+   "dtype": "float32"
+  },
+  "head.w": {
+   "shape": [
+    140,
+    384
+   ],
+   "offset": 10948656,
+   "dtype": "int8"
+  },
+  "head.b": {
+   "shape": [
+    140
+   ],
+   "offset": 11002976,
+   "dtype": "float32"
+  }
+ }
+}
