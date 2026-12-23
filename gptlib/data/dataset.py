@@ -21,7 +21,7 @@ def save_token_tensor(data: torch.Tensor, path):
 
 
 def load_token_tensor(path) -> torch.Tensor:
-    return torch.load(path)
+    return torch.load(path, weights_only=True)
 
 
 def song_length_stats(data: torch.Tensor, song_start_id: int) -> dict:

@@ -3,7 +3,7 @@ import json
 import sys
 
 from .. import __version__
-from . import baseline_cmd, evaluate_cmd, finetune_cmd, generate_cmd, preprocess_cmd, tokenize_cmd, train_cmd
+from . import baseline_cmd, evaluate_cmd, finetune_cmd, generate_cmd, preprocess_cmd, showcase_cmd, tokenize_cmd, train_cmd
 
 
 def build_parser():
@@ -41,6 +41,8 @@ def build_parser():
         "Task 8: sample lyrics from a trained checkpoint", aliases=["gen"])
     add("finetune", finetune_cmd,
         "Task 8: fine-tune a copy of a checkpoint on one artist's subset of the corpus")
+    add("showcase", showcase_cmd,
+        "Export the trained model for the browser and serve the interactive showcase in web/")
 
     return parser, subparser_by_name
 
